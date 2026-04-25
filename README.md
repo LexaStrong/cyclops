@@ -1,8 +1,8 @@
-# AntiGravity 🖐️
+# Cyclops 🖐️
 
 **Control your mouse entirely with hand gestures — no hardware required.**
 
-AntiGravity uses your webcam and Google's MediaPipe Hands to track 21 hand landmarks in real time, translating specific hand shapes and movements into every standard mouse operation plus system-level gestures for desktop navigation.
+Cyclops uses your webcam and Google's MediaPipe Hands to track 21 hand landmarks in real time, translating specific hand shapes and movements into every standard mouse operation plus system-level gestures for desktop navigation.
 
 > Built by **LexaStrong** · Python 3.9+ · Windows / macOS / Linux
 
@@ -19,7 +19,7 @@ AntiGravity uses your webcam and Google's MediaPipe Hands to track 21 hand landm
 - [Configuration](#configuration)
 - [Platform Notes](#platform-notes)
 - [Troubleshooting](#troubleshooting)
-- [Extending AntiGravity](#extending-antigravity)
+- [Extending Cyclops](#extending-cyclops)
 - [Project Structure](#project-structure)
 - [Credits & Licence](#credits--licence)
 
@@ -67,8 +67,8 @@ Python **3.9 or higher** is required. Python 3.10 or 3.11 is recommended.
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/lexastrong/antigravity.git
-cd antigravity
+git clone https://github.com/LexaStrong/cyclops.git
+cd cyclops
 
 # 2. Install dependencies
 pip install opencv-python mediapipe pynput numpy
@@ -137,7 +137,7 @@ Camera → MediaPipe → Smoothing → Gesture Classifier → Action Dispatcher
 
 ### Smoothing Filter
 
-Raw landmark coordinates jitter by 2–5 pixels per frame even with a stationary hand. AntiGravity maintains a `deque` of the last 10 x-positions and 10 y-positions and takes the mean before mapping to screen coordinates. This gives smooth cursor movement with only ~80 ms of latency at 30 FPS — imperceptible in normal use.
+Raw landmark coordinates jitter by 2–5 pixels per frame even with a stationary hand. Cyclops maintains a `deque` of the last 10 x-positions and 10 y-positions and takes the mean before mapping to screen coordinates. This gives smooth cursor movement with only ~80 ms of latency at 30 FPS — imperceptible in normal use.
 
 ### Dead Zone
 
@@ -254,7 +254,7 @@ CAM_FPS    = 20
 
 ---
 
-## Extending AntiGravity
+## Extending Cyclops
 
 ### Adding a new gesture
 
@@ -299,7 +299,7 @@ MediaPipe supports up to two hands simultaneously. Expand the loop over `results
 ## Project Structure
 
 ```
-antigravity/
+cyclops/
 ├── gesture_mouse.py    # Main entry point — run this
 ├── README.md           # This file
 └── README.docx         # Formatted Word version
@@ -316,4 +316,3 @@ Built by **LexaStrong** as an open-source personal project.
 - [pynput](https://github.com/moses-palmer/pynput) — Moses Palmér, LGPL-3.0
 
 This project is released under the **MIT Licence** — free to use, modify, and distribute with attribution.
-# cyclops
