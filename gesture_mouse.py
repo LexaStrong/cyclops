@@ -22,6 +22,8 @@ Open palm (all five fingers)       → PAUSE / RESUME controller
 
 import cv2
 import mediapipe as mp
+from mediapipe.tasks import python
+from mediapipe.tasks.python import vision
 import numpy as np
 import time
 import platform
@@ -53,20 +55,43 @@ DCLICK_INTERVAL = 0.35
 GESTURE_HOLD_FRAMES = 4
 
 # ──────────────────────────────────────────────
-# MediaPipe setup
+# MediaPipe Tasks setup
 # ──────────────────────────────────────────────
 
-mp_hands   = mp.solutions.hands
-mp_drawing = mp.solutions.drawing_utils
-mp_styles  = mp.solutions.drawing_styles
-
-hands = mp_hands.Hands(
-    static_image_mode=False,
-    max_num_hands=1,
-    min_detection_confidence=0.75,
-    min_tracking_confidence=0.75,
-    model_complexity=1,        # 0=lite, 1=full; 1 is more accurate, still real-time
+base_options = python.BaseOptions(model_asset_path='hand_landmarker.task')
+options = vision.HandLandmarkerOptions(
+    base_options=base_options,
+    running_mode=vision.RunningMode.VIDEO,
+    num_hands=1,
+    min_hand_detection_confidence=0.75,
+    min_hand_presence_confidence=0.75,
+    min_tracking_confidence=0.75
 )
+landmarker = vision.HandLandmarker.create_from_options(options)
+
+# Legacy compatibility helper (HAND_CONNECTIONS)
+HAND_CONNECTIONS = [
+    (0, 1), (1, 2), (2, 3), (3, 4),
+    (0, 5), (5, 6), (6, 7), (7, 8),
+    (5, 9), (9, 10), (10, 11), (11, 12),
+    (9, 13), (13, 14), (14, 15), (15, 16),
+    (13, 17), (17, 18), (18, 19), (19, 20),
+    (0, 17)
+]
+
+def draw_landmarks_manual(frame, landmarks):
+    h, w = frame.shape[:2]
+    # Draw connections
+    for start_idx, end_idx in HAND_CONNECTIONS:
+        if start_idx < len(landmarks) and end_idx < len(landmarks):
+            pt1 = (int(landmarks[start_idx].x * w), int(landmarks[start_idx].y * h))
+            pt2 = (int(landmarks[end_idx].x * w), int(landmarks[end_idx].y * h))
+            cv2.line(frame, pt1, pt2, (200, 200, 200), 2)
+    # Draw joints
+    for lm in landmarks:
+        cx, cy = int(lm.x * w), int(lm.y * h)
+        cv2.circle(frame, (cx, cy), 5, (60, 120, 255), -1)
+
 
 # ──────────────────────────────────────────────
 # Controllers
@@ -124,7 +149,7 @@ prev_scroll_y   = None  # for scroll delta
 
 def lm(landmarks, idx):
     """Return (x, y) normalised coords for landmark index."""
-    p = landmarks.landmark[idx]
+    p = landmarks[idx]
     return p.x, p.y
 
 
@@ -139,23 +164,23 @@ def dist(a, b):
 
 def finger_up(landmarks, tip, pip):
     """True if finger is extended (tip above pip in image coords = lower y)."""
-    return landmarks.landmark[tip].y < landmarks.landmark[pip].y
+    return landmarks[tip].y < landmarks[pip].y
 
 
 def thumb_up_check(landmarks):
     """True if thumb tip is clearly above thumb IP (extended upward)."""
-    ty = landmarks.landmark[THUMB_TIP].y
-    iy = landmarks.landmark[THUMB_IP].y
-    wy = landmarks.landmark[WRIST].y
+    ty = landmarks[THUMB_TIP].y
+    iy = landmarks[THUMB_IP].y
+    wy = landmarks[WRIST].y
     # Thumb tip above IP joint AND wrist below both (hand not inverted)
     return ty < iy and wy > ty
 
 
 def thumb_down_check(landmarks):
     """True if thumb tip is clearly below thumb IP."""
-    ty = landmarks.landmark[THUMB_TIP].y
-    iy = landmarks.landmark[THUMB_IP].y
-    wy = landmarks.landmark[WRIST].y
+    ty = landmarks[THUMB_TIP].y
+    iy = landmarks[THUMB_IP].y
+    wy = landmarks[WRIST].y
     return ty > iy and wy < ty
 
 
@@ -419,7 +444,7 @@ def handle_gesture(gesture, landmarks):
         if dragging:
             mouse.release(Button.left)
             dragging = False
-        curr_y = landmarks.landmark[INDEX_TIP].y
+        curr_y = landmarks[INDEX_TIP].y
         if prev_scroll_y is not None:
             delta = prev_scroll_y - curr_y       # positive = scroll up
             scroll_amount = int(delta * 20)
@@ -432,7 +457,7 @@ def handle_gesture(gesture, landmarks):
         if gesture_confirmed("switch_desktop", required=10):
             if "switch_desktop" not in _oneshot_fired:
                 # Use index finger x-position to determine direction
-                direction = "right" if index_tip[0] < 0.5 else "left"
+                direction = "right" if index_tip.x < 0.5 else "left"
                 switch_desktop(direction)
                 _oneshot_fired.add("switch_desktop")
 
@@ -534,7 +559,7 @@ def main():
     while True:
         ret, frame = cap.read()
         if not ret:
-            print("[AntiGravity] Camera read failed — retrying...")
+            print("[Cyclops] Camera read failed — retrying...")
             continue
 
         # Flip horizontally so user sees mirror image (natural interaction)
@@ -542,21 +567,21 @@ def main():
 
         # Convert BGR → RGB for MediaPipe
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        rgb.flags.writeable = False
-        results = hands.process(rgb)
-        rgb.flags.writeable = True
+        
+        # Prepare MediaPipe Image
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+        
+        # Detect landmarks
+        timestamp_ms = int(time.time() * 1000)
+        result = landmarker.detect_for_video(mp_image, timestamp_ms)
 
         gesture = "none"
 
-        if results.multi_hand_landmarks:
-            hand_lm = results.multi_hand_landmarks[0]
+        if result.hand_landmarks:
+            hand_lm = result.hand_landmarks[0]
 
-            # Draw skeleton
-            mp_drawing.draw_landmarks(
-                frame, hand_lm, mp_hands.HAND_CONNECTIONS,
-                mp_styles.get_default_hand_landmarks_style(),
-                mp_styles.get_default_hand_connections_style(),
-            )
+            # Draw skeleton manually
+            draw_landmarks_manual(frame, hand_lm)
 
             gesture = classify_gesture(hand_lm)
             handle_gesture(gesture, hand_lm)
@@ -567,7 +592,7 @@ def main():
         prev_time = now
 
         draw_hud(frame, gesture, fps)
-        cv2.imshow("AntiGravity", frame)
+        cv2.imshow("Cyclops", frame)
 
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break
@@ -577,8 +602,8 @@ def main():
         mouse.release(Button.left)
     cap.release()
     cv2.destroyAllWindows()
-    hands.close()
-    print("[AntiGravity] Closed.")
+    landmarker.close()
+    print("[Cyclops] Closed.")
 
 
 if __name__ == "__main__":
