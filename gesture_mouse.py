@@ -1,5 +1,5 @@
 """
-AntiGravity — Gesture-Controlled Mouse
+Cyclops — Gesture-Controlled Mouse
 =======================================
 Control your mouse entirely with hand gestures via webcam.
 Author: LexaStrong
@@ -502,7 +502,7 @@ def draw_hud(frame, gesture, fps):
     cv2.rectangle(overlay, (0, 0), (w, 42), (20, 20, 20), -1)
     cv2.addWeighted(overlay, 0.55, frame, 0.45, 0, frame)
 
-    cv2.putText(frame, f"AntiGravity  |  {status}  |  Gesture: {label}  |  {fps:.0f} FPS",
+    cv2.putText(frame, f"Cyclops  |  {status}  |  Gesture: {label}  |  {fps:.0f} FPS",
                 (12, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.52, color, 1, cv2.LINE_AA)
 
     # Gesture hint at bottom
@@ -524,10 +524,10 @@ def main():
     actual_w   = cap.get(cv2.CAP_PROP_FRAME_WIDTH)
     actual_h   = cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
     actual_fps = cap.get(cv2.CAP_PROP_FPS)
-    print(f"[AntiGravity] Camera: {actual_w:.0f}x{actual_h:.0f} @ {actual_fps:.0f} FPS")
-    print(f"[AntiGravity] Screen: {SCREEN_W}x{SCREEN_H}")
-    print(f"[AntiGravity] OS: {OS}")
-    print("[AntiGravity] Ready. Show hand to begin. Open palm to pause/resume.")
+    print(f"[Cyclops] Camera: {actual_w:.0f}x{actual_h:.0f} @ {actual_fps:.0f} FPS")
+    print(f"[Cyclops] Screen: {SCREEN_W}x{SCREEN_H}")
+    print(f"[Cyclops] OS: {OS}")
+    print("[Cyclops] Ready. Show hand to begin. Open palm to pause/resume.")
 
     prev_time = time.time()
 
